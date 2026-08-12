@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { packageJava } from "./package.mjs";
+import { packageJava, verifyPortableSymlinks } from "./package.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const platform = process.env.TARGET_PLATFORM ?? process.platform;
@@ -81,6 +81,7 @@ const binaryPath = path.join(extractRoot, "bin", platform === "win32" ? "java.ex
 await rm(verifyRoot, { recursive: true, force: true });
 await mkdir(extractRoot, { recursive: true });
 await run("tar", ["-xf", artifact, "-C", extractRoot]);
+const portableLinks = await verifyPortableSymlinks(extractRoot);
 
 const packageMetadata = JSON.parse(
   await readFile(path.join(extractRoot, "SERVICE-LASSO-PACKAGE.json"), "utf8"),
@@ -102,4 +103,6 @@ if (!observed.includes(expectedPrefix)) {
   throw new Error(`Expected java --version output to contain ${expectedPrefix}, got ${observed}`);
 }
 
-console.log(`[lasso-java] verification passed for ${version} on ${platform}`);
+console.log(
+  `[lasso-java] verification passed for ${version} on ${platform}; ${portableLinks.symlinkCount} portable symlinks verified`,
+);
