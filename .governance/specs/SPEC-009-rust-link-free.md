@@ -4,7 +4,7 @@ Active Development specification for lasso-java #9 and Core #2267.
 
 - J1: Add a separately requested Linux x64 JRE17.0.18+8 artifact named
   `lasso-java-17.0.18+8-linux-rust.tar.gz`. Preserve normal JRE17/21 packages,
-  default manifest, current pins and publication workflows. No other host or
+  default manifest, current pins and publication conditions/permissions. No other host or
   version is qualified by this variant.
 - J2: Build a separate input profile through the existing packager without
   changing ordinary admission. Before extracting that variant input, verify
@@ -40,3 +40,9 @@ filesystem/SHA256/local-HTTP capability program with empty PATH, verifies offlin
 cache reuse, refuses changed payload and still refuses the normal linked archive.
 Both input archive identities are checked before/after; cold network and
 publication remain false. These are source/local-parser and seeded-cache proofs.
+
+Delivery correction: the legacy release workflow filtered PR validation to the
+release branch. Add develop to its PR filter so ordinary JRE17/21 host checks
+actually register. Preserve its existing push filter, publication condition and
+permissions. The new Linux native job passed at 2bcf9b7b; all current-head
+applicable checks must be evaluated after this correction. No release action.

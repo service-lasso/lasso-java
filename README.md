@@ -94,7 +94,7 @@ checksum before extracting the variant input, then copies only the audited 148
 license links as ordinary files with identical contents. Unknown links or target
 changes refuse construction. The USTAR variant has no link or extension records.
 Normal JRE17/21 packages, ordinary release admission, the default service manifest,
-current pins and publication workflows remain unchanged.
+current pins and publication conditions/permissions remain unchanged.
 
 `npm run test:rust` exercises refusal cases and checks that all 148 materialized
 licenses match their original text and that the normal artifact/default manifest
@@ -110,3 +110,6 @@ separately seeded offline cache fixture. Cold GitHub acquisition of an unpublish
 variant, catalog adoption, other hosts/versions, publication, promotion and default
 selection remain separate gates. SPEC-009 / issue #9 tracks this bounded change
 under Core #2267.
+
+Normal package validation also runs for develop pull requests; the existing
+publication condition, push trigger and permissions are unchanged.
