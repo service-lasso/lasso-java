@@ -85,3 +85,31 @@ The service manifest declares:
 - no `healthchecks[]` entries today because this provider is a release-backed runtime archive, not a long-running service daemon
 
 `npm test` guards the manifest contract and fails if `service.json` reintroduces legacy singular `healthcheck`, malformed `healthchecks[]`, duplicate check ids, or `tcphost` / `tcpport` aliases.
+
+## Explicit link-free Linux JRE17 candidate
+
+`npm run package:rust` builds the separately named
+`lasso-java-17.0.18+8-linux-rust.tar.gz`. It verifies the exact official input
+checksum before extracting the variant input, then copies only the audited 148
+license links as ordinary files with identical contents. Unknown links or target
+changes refuse construction. The USTAR variant has no link or extension records.
+Normal JRE17/21 packages, ordinary release admission, the default service manifest,
+current pins and publication conditions/permissions remain unchanged.
+
+`npm run test:rust` exercises refusal cases and checks that all 148 materialized
+licenses match their original text and that the normal artifact/default manifest
+remain unchanged through variant construction. With a trusted host JDK compiler,
+`python3 -B scripts/native-core-probe.py CORE_CHECKOUT output/rust-variant-pins.json ISOLATED_TARGET ABSOLUTE_JAVAC`
+uses the exact pinned, unmodified Core parser, actual Java version and
+filesystem/crypto/local-HTTP probes, offline cache reuse and tamper refusal.
+The helper appends only a qualification test to a private Core source copy;
+no extraction rule or production catalog is changed.
+
+These are Linux x64 source-candidate proofs: cold local archive parsing and a
+separately seeded offline cache fixture. Cold GitHub acquisition of an unpublished
+variant, catalog adoption, other hosts/versions, publication, promotion and default
+selection remain separate gates. SPEC-009 / issue #9 tracks this bounded change
+under Core #2267.
+
+Normal package validation also runs for develop pull requests; the existing
+publication condition, push trigger and permissions are unchanged.

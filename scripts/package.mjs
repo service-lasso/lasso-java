@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { chmod, cp, lstat, mkdir, readlink, readdir, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, cp, lstat, mkdir, readFile, readlink, readdir, realpath, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -248,7 +249,19 @@ async function findDistributionRoot(extractRoot, target) {
   throw new Error(`Could not find Java binary "${target.binary}" under ${extractRoot}.`);
 }
 
-export async function packageJava(platform = targetPlatform, version = javaVersion) {
+export function verifyVariantChecksum(bytes, text, asset) {
+  const rows = text.trim().split(/\r?\n/);
+  if (rows.length !== 1) throw new Error("Expected one official checksum");
+  const fields = rows[0].trim().split(/\s+/);
+  if (!/^[a-f0-9]{64}$/.test(fields[0]) || fields.length > 2 ||
+      (fields.length === 2 && fields[1].replace(/^\*/, "") !== asset)) throw new Error("Invalid official checksum");
+  const actual = createHash("sha256").update(bytes).digest("hex");
+  if (actual !== fields[0]) throw new Error("Official upstream checksum mismatch");
+  return actual;
+}
+
+export async function packageJava(platform = targetPlatform, version = javaVersion, buildProfile = "normal") {
+  if (!["normal", "rust-input"].includes(buildProfile)) throw new Error("Unsupported package profile");
   const target = targets[platform];
   if (!target) {
     throw new Error(`Unsupported target platform: ${platform}`);
@@ -260,12 +273,12 @@ export async function packageJava(platform = targetPlatform, version = javaVersi
 
   const upstream = await fetchAdoptiumPackage(target, version);
   const vendorRoot = path.join(repoRoot, "vendor", version, platform);
-  const outputRoot = path.join(repoRoot, "output", "package", version, platform);
+  const outputRoot = path.join(repoRoot, "output", buildProfile === "normal" ? "package" : "rust-input", version, platform);
   const extractRoot = path.join(outputRoot, "extract");
   const packageRoot = path.join(outputRoot, "payload");
   const upstreamArchive = path.join(vendorRoot, upstream.name);
   const assetName = versionedAssetName(version, platform, target.archiveType);
-  const outputPath = path.join(repoRoot, "dist", assetName);
+  const outputPath = buildProfile === "normal" ? path.join(repoRoot, "dist", assetName) : path.join(outputRoot, assetName);
 
   await mkdir(vendorRoot, { recursive: true });
   await rm(outputRoot, { recursive: true, force: true });
@@ -273,6 +286,21 @@ export async function packageJava(platform = targetPlatform, version = javaVersi
   await mkdir(packageRoot, { recursive: true });
 
   await download(upstream.url, upstreamArchive);
+  let variantDigest, checksumUrl;
+  if (buildProfile === "rust-input") {
+    const expected = exactTemurinAsset(target, version);
+    if (upstream.name !== expected.name || upstream.url !== expected.url) throw new Error("Unexpected variant upstream identity");
+    const meta = await lstat(upstreamArchive);
+    if (!meta.isFile() || meta.isSymbolicLink() || meta.size > 512 * 1024 * 1024) throw new Error("Invalid variant input");
+    let checksum = upstream.checksum;
+    if (!checksum) {
+      checksumUrl = expected.url + ".sha256.txt";
+      const response = await fetch(checksumUrl);
+      if (!response.ok) throw new Error("Official companion checksum unavailable");
+      checksum = await response.text();
+    }
+    variantDigest = verifyVariantChecksum(await readFile(upstreamArchive), checksum, upstream.name);
+  }
   run("tar", ["-xf", upstreamArchive, "-C", extractRoot]);
 
   const distributionRoot = await findDistributionRoot(extractRoot, target);
@@ -296,6 +324,7 @@ export async function packageJava(platform = targetPlatform, version = javaVersi
           url: upstream.url,
           checksum: upstream.checksum,
           release: upstream.releaseName,
+          ...(buildProfile === "rust-input" ? { verifiedSha256: variantDigest, checksumUrl: checksumUrl ?? null } : {}),
         },
         packagedBy: "service-lasso/lasso-java",
         platform,
