@@ -29,3 +29,14 @@ Active Development specification for lasso-java #9 and Core #2267.
 - J6: Spec-first signed immediate pushes, distinct exact review, develop PR,
   actual applicable gates, normal eligible merge and postmerge clean closure.
   No release, promotion, publication, default transition or live migration.
+
+Local checkpoint: ten refusal/materialization/checksum cases pass on Node22.23.2;
+normal Linux verification still sees the original 148 confined links. The variant
+preserves every license byte, leaves normal artifact/default manifest unchanged,
+and records verified official input SHA256
+8b418e38cca87945858ae911988401720095eb671357d47437b4adb49c28dcab.
+Unmodified Core3f0a21ff accepts its USTAR archive, runs Java17 twice and an actual
+filesystem/SHA256/local-HTTP capability program with empty PATH, verifies offline
+cache reuse, refuses changed payload and still refuses the normal linked archive.
+Both input archive identities are checked before/after; cold network and
+publication remain false. These are source/local-parser and seeded-cache proofs.
